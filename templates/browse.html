@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="section-header">All Products</h3>
+
+<!-- ── Search + Filters ── -->
+<form method="GET" class="mb-4">
+    <div class="row g-2 align-items-center">
+
+        <!-- Search box -->
+        <div class="col-12 col-md-5">
+            <div class="input-group">
+                <span class="input-group-text" style="background:#eef2ff;border-color:#c7d2fe;">
+                    <i class="bi bi-search" style="color:#4f46e5;"></i>
+                </span>
+                <input type="text" name="q" class="form-control"
+                       placeholder="Search products…"
+                       value="{{ search_query }}"
+                       style="border-color:#c7d2fe;">
+            </div>
+        </div>
+
+        <!-- Category -->
+        <div class="col-6 col-md-3">
+            <select name="category" class="form-select" style="border-color:#c7d2fe;">
+                <option value="">All Categories</option>
+                {% for cat in categories %}
+                    <option value="{{ cat[0] }}" {% if selected_category == cat[0] %}selected{% endif %}>
+                        {{ cat[0] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <!-- Sentiment filter -->
+        <div class="col-6 col-md-2">
+            <select name="sentiment" class="form-select" style="border-color:#c7d2fe;">
+                <option value="">Any Sentiment</option>
+                <option value="Positive" {% if sentiment_filter == 'Positive' %}selected{% endif %}>
+                    😊 Positive
+                </option>
+                <option value="Neutral" {% if sentiment_filter == 'Neutral' %}selected{% endif %}>
+                    😐 Neutral
+                </option>
+                <option value="Negative" {% if sentiment_filter == 'Negative' %}selected{% endif %}>
+                    😞 Negative
+                </option>
+            </select>
+        </div>
+
+        <!-- Buttons -->
+        <div class="col-12 col-md-2 d-flex gap-2">
+            <button class="btn btn-primary flex-fill" style="border-radius:10px;">
+                <i class="bi bi-funnel me-1"></i>Filter
+            </button>
+            {% if search_query or selected_category or sentiment_filter %}
+                <a href="/browse" class="btn btn-outline-secondary" style="border-radius:10px;">✕</a>
+            {% endif %}
+        </div>
+    </div>
+</form>
+
+<!-- Active filter pills -->
+{% if search_query or selected_category or sentiment_filter %}
+<div class="d-flex gap-2 mb-3 flex-wrap">
+    <span class="text-muted" style="font-size:.82rem;line-height:2;">Showing results for:</span>
+    {% if search_query %}
+        <span class="badge" style="background:#eef2ff;color:#4f46e5;font-size:.78rem;padding:.4rem .8rem;">
+            🔍 "{{ search_query }}"
+        </span>
+    {% endif %}
+    {% if selected_category %}
+        <span class="badge" style="background:#eef2ff;color:#4f46e5;font-size:.78rem;padding:.4rem .8rem;">
+            📂 {{ selected_category }}
+        </span>
+    {% endif %}
+    {% if sentiment_filter %}
+        <span class="badge" style="background:{% if sentiment_filter=='Positive' %}#ecfdf5;color:#059669{% elif sentiment_filter=='Negative' %}#fef2f2;color:#dc2626{% else %}#fffbeb;color:#d97706{% endif %};font-size:.78rem;padding:.4rem .8rem;">
+            {% if sentiment_filter=='Positive' %}😊{% elif sentiment_filter=='Negative' %}😞{% else %}😐{% endif %}
+            {{ sentiment_filter }}
+        </span>
+    {% endif %}
+    <span class="text-muted" style="font-size:.78rem;line-height:2;">— {{ products|length }} result{{ 's' if products|length != 1 else '' }}</span>
+</div>
+{% endif %}
+
+<!-- ── Product Grid ── -->
+<div class="row g-4">
+    {% for p in products %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card shadow-sm h-100">
+
+            <!-- Sentiment badge overlay -->
+            <div style="position:relative;">
+                {% if p[3] %}
+                    <img src="/uploads/{{ p[3] }}" class="product-img" alt="{{ p[1] }}">
+                {% else %}
+                    <div class="product-img-placeholder"><i class="bi bi-box-seam"></i></div>
+                {% endif %}
+                {% if p[6] is not none %}
+                    {% if p[6] >= 0.05 %}
+                        <span style="position:absolute;top:8px;right:8px;background:#ecfdf5;color:#059669;border-radius:20px;padding:.2rem .6rem;font-size:.7rem;font-weight:700;">
+                            😊 Positive
+                        </span>
+                    {% elif p[6] <= -0.05 %}
+                        <span style="position:absolute;top:8px;right:8px;background:#fef2f2;color:#dc2626;border-radius:20px;padding:.2rem .6rem;font-size:.7rem;font-weight:700;">
+                            😞 Negative
+                        </span>
+                    {% else %}
+                        <span style="position:absolute;top:8px;right:8px;background:#fffbeb;color:#d97706;border-radius:20px;padding:.2rem .6rem;font-size:.7rem;font-weight:700;">
+                            😐 Neutral
+                        </span>
+                    {% endif %}
+                {% endif %}
+            </div>
+
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title fw-bold mb-1" style="color:#1e1b4b;">{{ p[1] }}</h6>
+                <span class="badge mb-2" style="background:#eef2ff;color:#4f46e5;font-size:.72rem;width:fit-content;">{{ p[2] }}</span>
+
+                <div class="d-flex align-items-center gap-2 mb-3 text-muted" style="font-size:.8rem;">
+                    <span>⭐ {{ p[4] or 'N/A' }}</span>
+                    <span>·</span>
+                    <span><i class="bi bi-chat-dots me-1"></i>{{ p[5] }} reviews</span>
+                </div>
+
+                <div class="d-flex gap-2 mt-auto">
+                    <a href="/product/{{ p[0] }}" class="btn btn-sm flex-fill"
+                       style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:8px;">
+                        View <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a href="/compare?p1={{ p[0] }}" class="btn btn-sm btn-outline-secondary"
+                       title="Compare this product" style="border-radius:8px;">
+                        <i class="bi bi-layout-split"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if not products %}
+<div class="text-center text-muted mt-5">
+    <i class="bi bi-search" style="font-size:3rem;opacity:.3;"></i>
+    <p class="mt-2">No products found. Try a different search or filter.</p>
+    <a href="/browse" class="btn btn-sm btn-outline-primary">Clear all filters</a>
+</div>
+{% endif %}
+
+{% endblock %}

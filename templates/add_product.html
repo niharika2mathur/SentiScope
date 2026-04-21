@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="row justify-content-center">
+<div class="col-md-6">
+
+<div class="card shadow p-4">
+    <h4 class="section-header">Add New Product</h4>
+
+    <form method="POST" enctype="multipart/form-data">
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Product Name</label>
+            <input type="text" name="product_name" class="form-control" placeholder="e.g. Sony WH-1000XM5" required>
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label fw-semibold">Category</label>
+            <input type="text" name="category" class="form-control" placeholder="e.g. Headphones" required>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Product Image <span class="text-muted fw-normal">(optional)</span></label>
+            <input type="file" name="product_image" class="form-control" accept="image/*" id="imgInput">
+            <!-- Preview -->
+            <div class="mt-2 text-center" id="imgPreviewBox" style="display:none;">
+                <img id="imgPreview" src="#" alt="Preview"
+                     style="max-height:180px;border-radius:12px;object-fit:cover;box-shadow:0 4px 12px rgba(0,0,0,.1);">
+            </div>
+        </div>
+
+        <button type="submit" class="btn w-100"
+                style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px;padding:.65rem;">
+            <i class="bi bi-plus-circle me-2"></i>Add Product
+        </button>
+    </form>
+</div>
+
+</div>
+</div>
+
+<script>
+document.getElementById("imgInput").addEventListener("change", function () {
+    const file = this.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            document.getElementById("imgPreview").src = e.target.result;
+            document.getElementById("imgPreviewBox").style.display = "block";
+        };
+        reader.readAsDataURL(file);
+    }
+});
+</script>
+
+{% endblock %}

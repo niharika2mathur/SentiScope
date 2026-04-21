@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="section-header"><i class="bi bi-layout-split me-2"></i>Product Comparison</h3>
+<p class="text-muted mb-4">Compare two products side-by-side on sentiment, ratings, and community reviews</p>
+
+<!-- ── Selector Form ── -->
+<form method="GET" class="card shadow-sm p-3 mb-4">
+    <div class="row g-3 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label fw-semibold" style="color:#4f46e5;">
+                <i class="bi bi-1-circle me-1"></i>Product A
+            </label>
+            <select name="p1" class="form-select" style="border-color:#c7d2fe;">
+                <option value="">— Select Product —</option>
+                {% for p in all_products %}
+                    <option value="{{ p[0] }}" {% if pid1 == p[0] %}selected{% endif %}>
+                        {{ p[1] }} ({{ p[2] }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1 text-center pb-1" style="font-size:1.4rem;color:#9ca3af;">vs</div>
+        <div class="col-md-5">
+            <label class="form-label fw-semibold" style="color:#7c3aed;">
+                <i class="bi bi-2-circle me-1"></i>Product B
+            </label>
+            <select name="p2" class="form-select" style="border-color:#ddd8fe;">
+                <option value="">— Select Product —</option>
+                {% for p in all_products %}
+                    <option value="{{ p[0] }}" {% if pid2 == p[0] %}selected{% endif %}>
+                        {{ p[1] }} ({{ p[2] }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-1">
+            <button class="btn w-100"
+                    style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px;">
+                Compare
+            </button>
+        </div>
+    </div>
+</form>
+
+{% if p1 and p2 %}
+
+<!-- ── Comparison Table ── -->
+<div class="row g-4 mb-4">
+    {% for prod, color, pill_bg in [(p1, '#4f46e5', '#eef2ff'), (p2, '#7c3aed', '#f5f3ff')] %}
+    <div class="col-md-6">
+        <div class="card shadow h-100" style="border-top:4px solid {{ color }};">
+            <!-- Image -->
+            {% if prod.image %}
+                <img src="/uploads/{{ prod.image }}" style="width:100%;height:180px;object-fit:cover;" alt="{{ prod.name }}">
+            {% else %}
+                <div style="width:100%;height:180px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);display:flex;align-items:center;justify-content:center;font-size:3rem;" >
+                    <i class="bi bi-box-seam" style="color:{{ color }};"></i>
+                </div>
+            {% endif %}
+
+            <div class="card-body">
+                <h5 class="fw-bold" style="color:#1e1b4b;">{{ prod.name }}</h5>
+                <span class="badge mb-3" style="background:{{ pill_bg }};color:{{ color }};">{{ prod.category }}</span>
+
+                <!-- Key metrics -->
+                <div class="row g-2 mb-3 text-center">
+                    <div class="col-4">
+                        <div class="p-2 rounded" style="background:#f8f9ff;">
+                            <div class="fw-bold" style="color:{{ color }};font-size:1.1rem;">
+                                {{ prod.avg_sent }}
+                            </div>
+                            <div class="text-muted" style="font-size:.72rem;">Sentiment</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded" style="background:#f8f9ff;">
+                            <div class="fw-bold" style="color:{{ color }};font-size:1.1rem;">
+                                ⭐ {{ prod.avg_rating }}
+                            </div>
+                            <div class="text-muted" style="font-size:.72rem;">Avg Rating</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 rounded" style="background:#f8f9ff;">
+                            <div class="fw-bold" style="color:{{ color }};font-size:1.1rem;">
+                                {{ prod.total }}
+                            </div>
+                            <div class="text-muted" style="font-size:.72rem;">Reviews</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sentiment bar -->
+                {% set total = prod.total or 1 %}
+                <p class="text-muted mb-1" style="font-size:.78rem;">Sentiment Split</p>
+                <div class="d-flex rounded overflow-hidden mb-1" style="height:10px;">
+                    <div style="width:{{ (prod.pos / total * 100)|round }}%;background:#16a34a;"></div>
+                    <div style="width:{{ ((total - prod.pos - prod.neg) / total * 100)|round }}%;background:#d97706;"></div>
+                    <div style="width:{{ (prod.neg / total * 100)|round }}%;background:#dc2626;"></div>
+                </div>
+                <div class="d-flex justify-content-between text-muted mb-3" style="font-size:.72rem;">
+                    <span style="color:#16a34a;">{{ prod.pos }} Positive</span>
+                    <span style="color:#d97706;">{{ total - prod.pos - prod.neg }} Neutral</span>
+                    <span style="color:#dc2626;">{{ prod.neg }} Negative</span>
+                </div>
+
+                <!-- Sample reviews -->
+                {% if prod.top_review %}
+                <div class="p-2 rounded mb-2" style="background:#ecfdf5;border-left:3px solid #16a34a;font-size:.8rem;">
+                    <span style="color:#059669;font-weight:600;">👍 Best review:</span><br>
+                    {{ prod.top_review }}
+                </div>
+                {% endif %}
+                {% if prod.bot_review %}
+                <div class="p-2 rounded" style="background:#fef2f2;border-left:3px solid #dc2626;font-size:.8rem;">
+                    <span style="color:#dc2626;font-weight:600;">👎 Most critical:</span><br>
+                    {{ prod.bot_review }}
+                </div>
+                {% endif %}
+
+                <a href="/product/{{ prod.id }}" class="btn btn-sm w-100 mt-3"
+                   style="background:linear-gradient(135deg,{{ color }},#7c3aed);color:#fff;border-radius:8px;">
+                    View Full Product <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- ── Verdict ── -->
+<div class="card shadow-sm p-4 mb-4" style="background:linear-gradient(135deg,#f8f9ff,#f5f3ff);">
+    <h6 class="fw-bold mb-3" style="color:#1e1b4b;">
+        <i class="bi bi-trophy me-2" style="color:#f59e0b;"></i>Comparison Verdict
+    </h6>
+    <div class="row g-3">
+
+        {% set sent_winner = p1.name if p1.avg_sent >= p2.avg_sent else p2.name %}
+        {% set rating_winner = p1.name if p1.avg_rating >= p2.avg_rating else p2.name %}
+        {% set reviews_winner = p1.name if p1.total >= p2.total else p2.name %}
+
+        <div class="col-md-4">
+            <div class="text-center p-3 rounded" style="background:#fff;border:1px solid #e0e7ff;">
+                <div style="font-size:1.5rem;">🧠</div>
+                <div class="fw-bold" style="font-size:.85rem;color:#1e1b4b;">Best Sentiment</div>
+                <div style="color:#4f46e5;font-weight:700;">{{ sent_winner }}</div>
+                <div class="text-muted" style="font-size:.75rem;">
+                    {{ p1.avg_sent }} vs {{ p2.avg_sent }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="text-center p-3 rounded" style="background:#fff;border:1px solid #e0e7ff;">
+                <div style="font-size:1.5rem;">⭐</div>
+                <div class="fw-bold" style="font-size:.85rem;color:#1e1b4b;">Higher Rating</div>
+                <div style="color:#4f46e5;font-weight:700;">{{ rating_winner }}</div>
+                <div class="text-muted" style="font-size:.75rem;">
+                    {{ p1.avg_rating }} vs {{ p2.avg_rating }}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="text-center p-3 rounded" style="background:#fff;border:1px solid #e0e7ff;">
+                <div style="font-size:1.5rem;">💬</div>
+                <div class="fw-bold" style="font-size:.85rem;color:#1e1b4b;">More Reviews</div>
+                <div style="color:#4f46e5;font-weight:700;">{{ reviews_winner }}</div>
+                <div class="text-muted" style="font-size:.75rem;">
+                    {{ p1.total }} vs {{ p2.total }}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Radar-style overall winner -->
+    {% set p1_score = (p1.avg_sent + 1)/2 * 0.5 + p1.avg_rating/5 * 0.3 + [p1.total/100, 1]|min * 0.2 %}
+    {% set p2_score = (p2.avg_sent + 1)/2 * 0.5 + p2.avg_rating/5 * 0.3 + [p2.total/100, 1]|min * 0.2 %}
+    {% set overall_winner = p1 if p1_score >= p2_score else p2 %}
+
+    <div class="text-center mt-4 p-3 rounded" style="background:#1e1b4b;">
+        <div style="color:#a5b4fc;font-size:.8rem;text-transform:uppercase;letter-spacing:1px;">Overall Winner</div>
+        <div style="color:#fff;font-size:1.4rem;font-weight:800;margin:.3rem 0;">
+            🏆 {{ overall_winner.name }}
+        </div>
+        <div style="color:#c7d2fe;font-size:.8rem;">
+            Composite score: {{ "%.3f"|format(p1_score if overall_winner == p1 else p2_score) }}
+            (50% sentiment · 30% rating · 20% popularity)
+        </div>
+    </div>
+</div>
+
+{% elif pid1 and not p2 %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>Now select <strong>Product B</strong> to compare.
+</div>
+{% else %}
+<div class="text-center text-muted py-5">
+    <i class="bi bi-layout-split" style="font-size:3.5rem;opacity:.2;"></i>
+    <p class="mt-3">Select two products above to see a detailed side-by-side comparison.</p>
+</div>
+{% endif %}
+
+{% endblock %}

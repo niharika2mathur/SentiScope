@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="section-header"><i class="bi bi-bar-chart-line me-2"></i>Analytics Dashboard</h3>
+
+<!-- ── Summary Cards ── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="stat-card">
+            <div class="big">{{ total_users }}</div>
+            <div class="label"><i class="bi bi-people me-1"></i>Total Users</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card green">
+            <div class="big">{{ total_products }}</div>
+            <div class="label"><i class="bi bi-box-seam me-1"></i>Products</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card orange">
+            <div class="big">{{ total_reviews }}</div>
+            <div class="label"><i class="bi bi-chat-dots me-1"></i>Reviews</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="stat-card pink">
+            <div class="big">{{ (metrics.coverage * 100)|round|int }}%</div>
+            <div class="label"><i class="bi bi-bullseye me-1"></i>Rec. Coverage</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Charts Row 1 ── -->
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <div class="card shadow p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">Sentiment Distribution</h6>
+            <canvas id="sentPie" height="210"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">Rating Distribution</h6>
+            <canvas id="ratingBar" height="210"></canvas>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card shadow p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">Category Avg Sentiment</h6>
+            <canvas id="catBar" height="210"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ── Evaluation Metrics ── -->
+<div class="row g-4 mb-4">
+    <div class="col-md-6">
+        <div class="card shadow p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">Model Evaluation @ K=5</h6>
+            <canvas id="metricsBar" height="200"></canvas>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card shadow p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">Evaluation Metrics Table</h6>
+            <table class="table table-sm table-hover mb-0">
+                <thead style="background:#eef2ff;">
+                    <tr>
+                        <th>Metric</th>
+                        <th class="text-center">Content-Based</th>
+                        <th class="text-center">Collab. Filter</th>
+                        <th class="text-center">Winner</th>
+                    </tr>
+                </thead>
+                <tbody style="font-size:.9rem;">
+                    {% for label, cb, cf in [
+                        ("Precision@5", metrics.precision_k5_cb, metrics.precision_k5_cf),
+                        ("Recall@5",    metrics.recall_k5_cb,    metrics.recall_k5_cf),
+                        ("Hit Rate@5",  metrics.hitrate_k5_cb,   metrics.hitrate_k5_cf)
+                    ] %}
+                    <tr>
+                        <td class="fw-semibold">{{ label }}</td>
+                        <td class="text-center">{{ cb }}</td>
+                        <td class="text-center">{{ cf }}</td>
+                        <td class="text-center">
+                            {% if cf > cb %}
+                                <span class="badge bg-success">CF ↑</span>
+                            {% else %}
+                                <span class="badge bg-secondary">CB</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p class="text-muted mt-3 mb-0" style="font-size:.76rem;">
+                Evaluation based on 80/20 stratified split of the electronics reviews dataset.
+                CF consistently outperforms content-based on all three metrics.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- ── Top Products Table ── -->
+<div class="card shadow p-3 mb-4">
+    <h6 class="fw-bold mb-3" style="color:#1e1b4b;"><i class="bi bi-trophy me-1 text-warning"></i>Top 5 Products by Sentiment</h6>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead style="background:#eef2ff;">
+                <tr>
+                    <th>#</th>
+                    <th>Product</th>
+                    <th>Category</th>
+                    <th class="text-center">Avg Sentiment</th>
+                    <th class="text-center">Avg Rating</th>
+                    <th class="text-center">Reviews</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for p in top_products %}
+            <tr>
+                <td>
+                    {% if loop.index0 == 0 %}<span style="font-size:1.1rem;">🥇</span>
+                    {% elif loop.index0 == 1 %}<span style="font-size:1.1rem;">🥈</span>
+                    {% elif loop.index0 == 2 %}<span style="font-size:1.1rem;">🥉</span>
+                    {% else %}{{ loop.index }}{% endif %}
+                </td>
+                <td class="fw-semibold">{{ p.product_name }}</td>
+                <td><span class="badge" style="background:#eef2ff;color:#4f46e5;font-size:.72rem;">{{ p.category }}</span></td>
+                <td class="text-center">
+                    <span class="fw-bold" style="color:{% if p.avg_sent > 0.2 %}#16a34a{% elif p.avg_sent < -0.1 %}#dc2626{% else %}#d97706{% endif %}">
+                        {{ p.avg_sent }}
+                    </span>
+                </td>
+                <td class="text-center">⭐ {{ p.avg_rating }}</td>
+                <td class="text-center text-muted">{{ p.review_count }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+// ── Chart.js defaults ──
+Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+Chart.defaults.color = "#555";
+
+// ── Sentiment Pie ──
+const sentData = {{ sent_dist | tojson }};
+new Chart(document.getElementById("sentPie"), {
+    type: "doughnut",
+    data: {
+        labels: sentData.map(d => d.sentiment_label),
+        datasets: [{
+            data: sentData.map(d => d.cnt),
+            backgroundColor: ["#16a34a", "#d97706", "#dc2626"],
+            borderWidth: 2,
+            borderColor: "#fff"
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: "bottom" },
+            tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.raw} reviews` } }
+        },
+        cutout: "60%"
+    }
+});
+
+// ── Rating Bar ──
+const ratingData = {{ rating_dist | tojson }};
+new Chart(document.getElementById("ratingBar"), {
+    type: "bar",
+    data: {
+        labels: ratingData.map(d => "★".repeat(d.star)),
+        datasets: [{
+            label: "Reviews",
+            data: ratingData.map(d => d.cnt),
+            backgroundColor: ["#dc2626","#d97706","#f59e0b","#84cc16","#16a34a"],
+            borderRadius: 6
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, grid: { color: "#f0f0f0" } }, x: { grid: { display: false } } }
+    }
+});
+
+// ── Category Bar ──
+const catData = {{ cat_sent | tojson }};
+new Chart(document.getElementById("catBar"), {
+    type: "bar",
+    data: {
+        labels: catData.map(d => d.category),
+        datasets: [{
+            label: "Avg Sentiment",
+            data: catData.map(d => d.avg_sent),
+            backgroundColor: catData.map(d => d.avg_sent > 0.2 ? "#86efac" : d.avg_sent < 0 ? "#fca5a5" : "#fde68a"),
+            borderRadius: 6
+        }]
+    },
+    options: {
+        indexAxis: "y",
+        responsive: true,
+        plugins: { legend: { display: false } },
+        scales: { x: { min: -1, max: 1, grid: { color: "#f0f0f0" } }, y: { grid: { display: false } } }
+    }
+});
+
+// ── Metrics Grouped Bar ──
+new Chart(document.getElementById("metricsBar"), {
+    type: "bar",
+    data: {
+        labels: ["Precision@5", "Recall@5", "Hit Rate@5"],
+        datasets: [
+            {
+                label: "Content-Based",
+                data: [{{ metrics.precision_k5_cb }}, {{ metrics.recall_k5_cb }}, {{ metrics.hitrate_k5_cb }}],
+                backgroundColor: "#a5b4fc",
+                borderRadius: 6
+            },
+            {
+                label: "Collab. Filter",
+                data: [{{ metrics.precision_k5_cf }}, {{ metrics.recall_k5_cf }}, {{ metrics.hitrate_k5_cf }}],
+                backgroundColor: "#6366f1",
+                borderRadius: 6
+            }
+        ]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+            y: { min: 0, max: 1, ticks: { callback: v => v.toFixed(1) }, grid: { color: "#f0f0f0" } },
+            x: { grid: { display: false } }
+        }
+    }
+});
+</script>
+
+{% endblock %}

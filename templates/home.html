@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+
+<div class="text-center py-5 my-3">
+    <div style="display:inline-block;background:linear-gradient(135deg,#4f46e5,#7c3aed);border-radius:50%;width:80px;height:80px;line-height:80px;font-size:2.2rem;color:#fff;margin-bottom:1.5rem;">
+        <i class="bi bi-stars"></i>
+    </div>
+    <h1 class="display-5 fw-bold" style="color:#1e1b4b;">Welcome to SentiScope</h1>
+    <p class="lead text-muted mb-4">AI-powered sentiment-aware product recommendations<br>powered by NLP &amp; collaborative filtering</p>
+    <div class="d-flex justify-content-center gap-3 flex-wrap">
+        <a href="/browse" class="btn btn-lg px-4" style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:12px;">
+            <i class="bi bi-grid me-2"></i>Browse Products
+        </a>
+        <a href="/register" class="btn btn-lg btn-outline-secondary px-4" style="border-radius:12px;">
+            <i class="bi bi-person-plus me-2"></i>Get Started
+        </a>
+    </div>
+</div>
+
+<!-- Feature pills -->
+<div class="row justify-content-center mt-3 g-3">
+    {% for icon, title, desc in [
+        ("bi-emoji-smile","Sentiment Analysis","VADER NLP scores every review"),
+        ("bi-people","Collaborative Filtering","Discover products liked by users like you"),
+        ("bi-bar-chart-line","Analytics Dashboard","Real-time metrics &amp; evaluation"),
+        ("bi-image","Product Images","Visualize what you're reviewing")
+    ] %}
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm h-100 text-center p-3">
+            <div style="font-size:2rem;color:#4f46e5;"><i class="bi {{ icon }}"></i></div>
+            <div class="fw-semibold mt-2" style="font-size:.92rem;">{{ title }}</div>
+            <div class="text-muted" style="font-size:.78rem;">{{ desc }}</div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+{% endblock %}

@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h3 class="section-header"><i class="bi bi-person-lines-fill me-2"></i>My Insights</h3>
+<p class="text-muted mb-4">Your personal sentiment profile based on your reviews</p>
+
+{% if stats[0] and stats[0] > 0 %}
+
+<!-- ── Personality Card ── -->
+<div class="card shadow mb-4 p-4" style="background:linear-gradient(135deg,#1e1b4b,#3730a3);color:#fff;border-radius:16px;">
+    <div class="row align-items-center">
+        <div class="col-auto" style="font-size:3rem;">
+            {{ personality[0].split(' ')[1] }}
+        </div>
+        <div class="col">
+            <div class="fw-bold" style="font-size:1.3rem;">{{ personality[0].split(' ')[0] }}</div>
+            <div style="color:#c7d2fe;font-size:.9rem;">{{ personality[1] }}</div>
+        </div>
+        <div class="col-auto text-end">
+            <div style="font-size:2rem;font-weight:800;color:#a5b4fc;">{{ stats[0] }}</div>
+            <div style="color:#c7d2fe;font-size:.8rem;">reviews written</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Stat Cards ── -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm text-center p-3">
+            <div class="fw-bold" style="font-size:1.6rem;color:#4f46e5;">
+                {{ "%.3f"|format(stats[1]|float) if stats[1] else 'N/A' }}
+            </div>
+            <div class="text-muted" style="font-size:.8rem;">Avg Sentiment Score</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm text-center p-3">
+            <div class="fw-bold" style="font-size:1.6rem;color:#f59e0b;">
+                ⭐ {{ stats[2] or 'N/A' }}
+            </div>
+            <div class="text-muted" style="font-size:.8rem;">Avg Rating Given</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm text-center p-3">
+            <div class="fw-bold" style="font-size:1.6rem;color:#16a34a;">{{ stats[3] or 0 }}</div>
+            <div class="text-muted" style="font-size:.8rem;">Positive Reviews</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card shadow-sm text-center p-3">
+            <div class="fw-bold" style="font-size:1.6rem;color:#dc2626;">{{ stats[4] or 0 }}</div>
+            <div class="text-muted" style="font-size:.8rem;">Critical Reviews</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Charts Row ── -->
+<div class="row g-4 mb-4">
+
+    <!-- Activity Chart -->
+    <div class="col-md-7">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">
+                <i class="bi bi-calendar3 me-2" style="color:#4f46e5;"></i>Your Review Activity (Last 6 Months)
+            </h6>
+            {% if activity_labels %}
+            <canvas id="activityChart" height="140"></canvas>
+            {% else %}
+            <div class="text-center text-muted py-4">No recent activity to show.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Sentiment breakdown donut -->
+    <div class="col-md-5">
+        <div class="card shadow-sm p-3 h-100">
+            <h6 class="fw-bold mb-3" style="color:#1e1b4b;">
+                <i class="bi bi-pie-chart me-2" style="color:#4f46e5;"></i>Your Sentiment Breakdown
+            </h6>
+            <canvas id="sentBreakdown" height="160"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- ── Category Affinity ── -->
+{% if fav_cats %}
+<div class="card shadow-sm p-3 mb-4">
+    <h6 class="fw-bold mb-3" style="color:#1e1b4b;">
+        <i class="bi bi-heart me-2" style="color:#ec4899;"></i>Your Category Affinity
+    </h6>
+    <div class="row g-3">
+        {% for cat in fav_cats %}
+        <div class="col-sm-6 col-md-4">
+            <div class="p-3 rounded" style="background:#f8f9ff;border:1px solid #e0e7ff;">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-semibold" style="color:#1e1b4b;">{{ cat.category }}</span>
+                    <span class="badge"
+                          style="background:{% if cat.avg_sent > 0.2 %}#ecfdf5;color:#059669{% elif cat.avg_sent < -0.05 %}#fef2f2;color:#dc2626{% else %}#fffbeb;color:#d97706{% endif %}">
+                        {{ "%.3f"|format(cat.avg_sent) }}
+                    </span>
+                </div>
+                <!-- Sentiment bar -->
+                <div class="rounded" style="height:6px;background:#e5e7eb;">
+                    <div class="rounded" style="height:6px;width:{{ [(cat.avg_sent + 1) / 2 * 100, 100]|min|round }}%;
+                         background:{% if cat.avg_sent > 0.2 %}#16a34a{% elif cat.avg_sent < -0.05 %}#dc2626{% else %}#d97706{% endif %};
+                         transition:width .4s;"></div>
+                </div>
+                <div class="text-muted mt-1" style="font-size:.75rem;">
+                    {{ cat.review_count }} review{{ 's' if cat.review_count != 1 else '' }} · ⭐ {{ cat.avg_rating }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ── Best & Most Critical Review ── -->
+<div class="row g-4 mb-4">
+    {% if best_product %}
+    <div class="col-md-6">
+        <div class="card shadow-sm p-3" style="border-left:4px solid #16a34a;">
+            <h6 class="fw-bold mb-2" style="color:#1e1b4b;">
+                <i class="bi bi-hand-thumbs-up me-2" style="color:#16a34a;"></i>Your Most Positive Review
+            </h6>
+            <div class="fw-semibold">{{ best_product[0].product_name }}</div>
+            <span class="badge mb-2" style="background:#eef2ff;color:#4f46e5;font-size:.7rem;">{{ best_product[0].category }}</span>
+            <div class="text-muted" style="font-size:.82rem;">
+                Sentiment: <strong style="color:#16a34a;">{{ best_product[0].sentiment_score }}</strong> ·
+                Rating: ⭐ {{ best_product[0].rating }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% if critical_product and critical_product[0].sentiment_score < 0 %}
+    <div class="col-md-6">
+        <div class="card shadow-sm p-3" style="border-left:4px solid #dc2626;">
+            <h6 class="fw-bold mb-2" style="color:#1e1b4b;">
+                <i class="bi bi-hand-thumbs-down me-2" style="color:#dc2626;"></i>Your Most Critical Review
+            </h6>
+            <div class="fw-semibold">{{ critical_product[0].product_name }}</div>
+            <span class="badge mb-2" style="background:#eef2ff;color:#4f46e5;font-size:.7rem;">{{ critical_product[0].category }}</span>
+            <div class="text-muted" style="font-size:.82rem;">
+                Sentiment: <strong style="color:#dc2626;">{{ critical_product[0].sentiment_score }}</strong> ·
+                Rating: ⭐ {{ critical_product[0].rating }}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script>
+// Activity Chart
+{% if activity_labels %}
+new Chart(document.getElementById("activityChart"), {
+    type: "bar",
+    data: {
+        labels: {{ activity_labels | tojson }},
+        datasets: [{
+            label: "Reviews",
+            data: {{ activity_counts | tojson }},
+            backgroundColor: "#a5b4fc",
+            borderRadius: 6,
+            yAxisID: "y"
+        }, {
+            label: "Avg Sentiment",
+            data: {{ activity_sents | tojson }},
+            type: "line",
+            borderColor: "#4f46e5",
+            borderWidth: 2,
+            pointRadius: 4,
+            tension: 0.3,
+            yAxisID: "y2"
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: "bottom" } },
+        scales: {
+            y:  { beginAtZero: true, grid: { color: "#f0f0f0" }, title: { display: true, text: "Reviews" } },
+            y2: { min: -1, max: 1, position: "right", grid: { display: false },
+                  title: { display: true, text: "Sentiment" } },
+            x:  { grid: { display: false } }
+        }
+    }
+});
+{% endif %}
+
+// Sentiment Breakdown Donut
+new Chart(document.getElementById("sentBreakdown"), {
+    type: "doughnut",
+    data: {
+        labels: ["Positive", "Neutral", "Negative"],
+        datasets: [{
+            data: [{{ stats[3] or 0 }}, {{ stats[5] or 0 }}, {{ stats[4] or 0 }}],
+            backgroundColor: ["#16a34a", "#d97706", "#dc2626"],
+            borderWidth: 2, borderColor: "#fff"
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: { legend: { position: "bottom" } },
+        cutout: "60%"
+    }
+});
+</script>
+
+{% else %}
+<div class="text-center py-5 mt-3">
+    <div style="font-size:4rem;color:#c7d2fe;"><i class="bi bi-journal-text"></i></div>
+    <h5 class="mt-3" style="color:#6b7280;">No reviews yet</h5>
+    <p class="text-muted">Write some reviews to unlock your personal sentiment profile.</p>
+    <a href="/browse" class="btn mt-2"
+       style="background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;border-radius:10px;padding:.5rem 1.5rem;">
+        <i class="bi bi-grid me-2"></i>Browse Products
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
